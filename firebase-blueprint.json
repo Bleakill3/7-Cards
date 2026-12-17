@@ -1,0 +1,189 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated user profile containing account identity and preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Player table display name",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "email": {
+          "type": "string",
+          "description": "Verified account email address (PII, owner-only)",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Optional profile avatar URL",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Account creation server timestamp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Profile update server timestamp"
+        }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "PlayerStats": {
+      "title": "PlayerStats",
+      "description": "Publicly visible leaderboard and career poker statistics without PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Player table display name",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Whether entry is visible on the leaderboard"
+        },
+        "matchesPlayed": {
+          "type": "integer",
+          "description": "Total completed matches"
+        },
+        "matchesWon": {
+          "type": "integer",
+          "description": "Total matches won (first to 11 points)"
+        },
+        "roundsWon": {
+          "type": "integer",
+          "description": "Total individual showdown rounds won"
+        },
+        "sweeps": {
+          "type": "integer",
+          "description": "Total 3-round sweeps achieved in a single hand"
+        },
+        "totalPoints": {
+          "type": "integer",
+          "description": "Cumulative career points earned"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last stats update server timestamp"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "isPublic",
+        "matchesPlayed",
+        "matchesWon",
+        "roundsWon",
+        "sweeps",
+        "totalPoints",
+        "updatedAt"
+      ]
+    },
+    "MatchRecord": {
+      "title": "MatchRecord",
+      "description": "Immutable record of a completed Seven Cards match for a player.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the record owner",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "roomCode": {
+          "type": "string",
+          "description": "5-character room code where the match took place",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^[A-Z0-9]{5}$"
+        },
+        "winnerName": {
+          "type": "string",
+          "description": "Display name of the match winner",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "myPoints": {
+          "type": "integer",
+          "description": "Points scored by this player in the match"
+        },
+        "wonMatch": {
+          "type": "boolean",
+          "description": "Whether this player won the match"
+        },
+        "playerCount": {
+          "type": "integer",
+          "description": "Number of players in the room (2-5)"
+        },
+        "handCount": {
+          "type": "integer",
+          "description": "Number of hands played in the match"
+        },
+        "swept": {
+          "type": "boolean",
+          "description": "Whether this player achieved a sweep during the match"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Match completion server timestamp"
+        }
+      },
+      "required": [
+        "ownerId",
+        "roomCode",
+        "winnerName",
+        "myPoints",
+        "wonMatch",
+        "playerCount",
+        "handCount",
+        "swept",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Owner-only private user profile storing verified email and display name."
+    },
+    "/playerStats/{userId}": {
+      "schema": {
+        "$ref": "#/entities/PlayerStats"
+      },
+      "description": "Publicly queryable career poker stats for signed-in players (no PII)."
+    },
+    "/matchHistory/{matchId}": {
+      "schema": {
+        "$ref": "#/entities/MatchRecord"
+      },
+      "description": "Owner-only personal match history entries recorded upon match completion."
+    }
+  }
+}

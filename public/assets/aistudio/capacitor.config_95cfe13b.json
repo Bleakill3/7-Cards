@@ -1,0 +1,12 @@
+{
+  "appId": "com.sevencards.poker",
+  "appName": "Seven Cards",
+  "webDir": "public",
+  "server": {
+    "androidScheme": "https"
+  },
+  "ios": {
+    "contentInset": "automatic",
+    "backgroundColor": "#0b1117"
+  }
+}

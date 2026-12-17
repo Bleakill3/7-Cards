@@ -1,0 +1,6 @@
+{
+  "name": "Seven Cards Online",
+  "description": "Authenticated real-time multiplayer Seven Cards poker with 7-Card, Omaha, and Texas Hold'em rounds, hidden hands, and first-to-11 point scoring.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

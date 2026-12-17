@@ -1,0 +1,143 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 24
+        && data.email is string
+        && data.email.size() >= 3
+        && data.email.size() <= 200
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlayerStats(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'isPublic', 'matchesPlayed', 'matchesWon',
+          'roundsWon', 'sweeps', 'totalPoints', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'isPublic', 'matchesPlayed', 'matchesWon',
+          'roundsWon', 'sweeps', 'totalPoints', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 24
+        && data.isPublic is bool
+        && data.matchesPlayed is int && data.matchesPlayed >= 0 && data.matchesPlayed <= 1000000
+        && data.matchesWon is int && data.matchesWon >= 0 && data.matchesWon <= data.matchesPlayed
+        && data.roundsWon is int && data.roundsWon >= 0 && data.roundsWon <= 10000000
+        && data.sweeps is int && data.sweeps >= 0 && data.sweeps <= 1000000
+        && data.totalPoints is int && data.totalPoints >= 0 && data.totalPoints <= 10000000
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMatchRecord(data) {
+      return data.keys().hasAll([
+          'ownerId', 'roomCode', 'winnerName', 'myPoints',
+          'wonMatch', 'playerCount', 'handCount', 'swept', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'roomCode', 'winnerName', 'myPoints',
+          'wonMatch', 'playerCount', 'handCount', 'swept', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.roomCode is string
+        && data.roomCode.size() == 5
+        && data.roomCode.matches('^[A-Z0-9]{5}$')
+        && data.winnerName is string
+        && data.winnerName.size() >= 1
+        && data.winnerName.size() <= 24
+        && data.myPoints is int && data.myPoints >= 0 && data.myPoints <= 50
+        && data.wonMatch is bool
+        && data.playerCount is int && data.playerCount >= 2 && data.playerCount <= 5
+        && data.handCount is int && data.handCount >= 1 && data.handCount <= 200
+        && data.swept is bool
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /playerStats/{userId} {
+      allow get: if isValidId(userId) && isSignedIn();
+      allow list: if isSignedIn() && resource.data.isPublic == true;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidPlayerStats(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidPlayerStats(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'isPublic', 'matchesPlayed', 'matchesWon',
+          'roundsWon', 'sweeps', 'totalPoints', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /matchHistory/{matchId} {
+      allow get: if isValidId(matchId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(matchId)
+        && isSignedIn()
+        && isValidMatchRecord(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(matchId) && isSignedIn() && existing().ownerId == request.auth.uid;
+    }
+  }
+}
